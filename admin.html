@@ -27,6 +27,9 @@
     <symbol id="i-download" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12M7 10l5 5 5-5M5 21h14"/>
     </symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24">
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 16l4-4-4-4M19 12H9"/></g>
+    </symbol>
     <symbol id="i-external" viewBox="0 0 24 24">
       <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></g>
     </symbol>
@@ -43,6 +46,10 @@
     <!-- PIN screen. It only hides this page; the data itself is protected by the Sheet's sharing settings. -->
     <section class="screen admin-lock" id="lock" hidden aria-labelledby="lock-title">
       <h1 id="lock-title" tabindex="-1">Organiser view</h1>
+      <p class="notice" id="idle-note" role="status" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>
+        <span>You were logged out because nothing happened on the page for <span id="idle-note-time">1 minute</span>.</span>
+      </p>
       <p>Enter the organiser PIN to see the group counts.</p>
       <form class="start-form" id="pin-form" novalidate>
         <div class="field">
@@ -75,7 +82,7 @@
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-refresh"/></svg>Refresh
           </button>
           <button type="button" class="btn btn--secondary btn--small" id="lock-btn">
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>Lock
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-logout"/></svg>Log out
           </button>
         </div>
       </div>
@@ -122,7 +129,43 @@
         </div>
         <p class="admin-note" id="reset-done" role="status"></p>
       </section>
+
+      <!-- Clears the Results and Joins tabs for everyone (online only). Needs the clear password and the typed phrase. -->
+      <section class="card admin-card admin-danger" aria-labelledby="clear-title">
+        <h2 id="clear-title">Clear all data</h2>
+        <p class="admin-note">Removes every result and join from the Google Sheet, so the counts and the live view start again from zero. Use it to remove test answers before the session. A copy of the removed rows is kept in the Sheet as new tabs ("Results backup …" and "Joins backup …"); delete those tabs yourself when you no longer need them.</p>
+        <p class="admin-note" id="clear-offline" hidden>Online mode only. Offline, delete <code>results.csv</code> and <code>joins.csv</code> on the laptop instead.</p>
+        <button type="button" class="btn btn--danger btn--small" id="clear-btn">Clear all data…</button>
+        <form class="confirm clear-form" id="clear-form" novalidate hidden aria-labelledby="clear-q">
+          <p class="confirm__q" id="clear-q">This removes <span id="clear-count">all</span> results and every join from the Sheet for everyone. Phones that already finished keep showing their own results.</p>
+          <div class="field">
+            <label class="field__label" for="clear-key">Clear password</label>
+            <p class="field__hint" id="clear-key-hint">The <code>CLEAR_DATA_KEY</code> in the Apps Script's Script properties. Not the PIN.</p>
+            <input class="input" id="clear-key" type="password" autocomplete="off" maxlength="200" aria-describedby="clear-key-hint">
+          </div>
+          <div class="field">
+            <label class="field__label" for="clear-phrase">To confirm, type <strong class="clear-phrase">clear all data</strong></label>
+            <input class="input" id="clear-phrase" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="40">
+          </div>
+          <p class="field__error" id="clear-error" hidden>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"/></svg>
+            <span id="clear-error-text"></span>
+          </p>
+          <div class="confirm__actions">
+            <button type="submit" class="btn btn--danger" id="clear-yes" aria-disabled="true">I understand, clear all data</button>
+            <button type="button" class="btn btn--secondary" id="clear-no">Cancel</button>
+          </div>
+        </form>
+        <p class="admin-note" id="clear-done" role="status"></p>
+      </section>
     </section>
   </main>
+
+  <!-- Shown before the automatic logout (WCAG 2.2.1: a warning and at least 20 s to stay). Any activity also keeps the page open. -->
+  <div class="idle-warning" id="idle-warning" hidden>
+    <p class="idle-warning__text" id="idle-warning-text" role="alert"></p>
+    <p class="idle-warning__count" aria-hidden="true">Logging out in <strong id="idle-secs">20</strong> s</p>
+    <button type="button" class="btn btn--primary btn--small" id="idle-stay">Stay logged in</button>
+  </div>
 </body>
 </html>

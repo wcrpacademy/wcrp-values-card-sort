@@ -132,6 +132,40 @@
 }
 .admin-links .icon { width: 1.1em; height: 1.1em; }
 
+/* Clear all data: a red edge marks it as the one action that affects everyone */
+.admin-danger { border: 2px solid var(--error); }
+.admin-danger h2 { color: var(--error); }
+.clear-form { align-self: stretch; }
+.clear-phrase {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--metal-tint);
+  font-weight: 700;
+}
+
+/* Automatic logout warning: fixed at the bottom so it is seen wherever the page is scrolled */
+.idle-warning {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  z-index: 50;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  border-radius: var(--radius-card);
+  background: var(--navy);
+  color: var(--paper);
+  box-shadow: 0 8px 28px rgb(35 44 61 / 0.35);
+}
+.idle-warning__text { flex: 1 1 100%; font-weight: 600; }
+.idle-warning__count { flex: 1; font-variant-numeric: tabular-nums; }
+.idle-warning__count strong { color: var(--green); } /* green on navy is fine */
+
 @media (max-width: 30rem) {
   .tile { padding: 12px; }
 }

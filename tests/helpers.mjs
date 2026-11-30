@@ -25,17 +25,17 @@ export async function startSorting(page) {
   await expect(page.locator('.sort-head__label')).toHaveText(/^Card 1 of \d+$/);
 }
 
-/** Sort n cards with the pile buttons, cycling Very / Important / Not (waits out the double-tap guard). */
+/** Sort n cards with the pile buttons, cycling Most / Very / Somewhat / Less (waits out the double-tap guard). */
 export async function sortCards(page, n) {
-  const piles = ['very', 'important', 'not'];
+  const piles = ['most', 'very', 'somewhat', 'less'];
   for (let i = 0; i < n; i++) {
-    await page.locator(`.pile-btn[data-pile="${piles[i % 3]}"]`).click();
+    await page.locator(`.pile-btn[data-pile="${piles[i % piles.length]}"]`).click();
     await page.waitForTimeout(320);
   }
 }
 
 /**
- * Jump to a later step with a valid saved session (all trimmed cards sorted: 15 / 15 / 15),
+ * Jump to a later step with a valid saved session (all trimmed cards sorted: 12 / 11 / 11 / 11),
  * so tests of Rank and Results don't have to sort 45 cards first.
  */
 export async function jumpTo(page, step) {
@@ -48,9 +48,14 @@ export async function jumpTo(page, step) {
       code: 'P-TEST',
       order: ids,
       index: ids.length,
-      piles: { very: ids.filter((_, i) => i % 3 === 0), important: ids.filter((_, i) => i % 3 === 1), not: ids.filter((_, i) => i % 3 === 2) },
+      piles: {
+        most: ids.filter((_, i) => i % 4 === 0),
+        very: ids.filter((_, i) => i % 4 === 1),
+        somewhat: ids.filter((_, i) => i % 4 === 2),
+        less: ids.filter((_, i) => i % 4 === 3),
+      },
     });
-    s.top = s.piles.very.slice(0, 5);
+    s.top = s.piles.most.slice(0, 5);
     s.ranked = step === 'rank' || step === 'results' ? [...s.top] : [];
     localStorage.setItem('wcrp-cardsort-v1', JSON.stringify(s));
     localStorage.setItem('wcrp-cardsort-tutorial-seen', '1');

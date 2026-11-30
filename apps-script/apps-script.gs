@@ -7,6 +7,8 @@
  * After the workshop: Deploy → Manage deployments → Archive.
  *
  * Tabs (already set up): "Results" and "Joins", headers in row 1.
+ * Results headers: submission_id, submitted_at, participant_code, id_mode, list_version, top_n, top_1 … top_10,
+ *   most_important, very_important, somewhat_important, less_important, mode
  * The Sheet itself does NOT need to be shared publicly; the script runs as you.
  *
  * Newsletter sign-up (type "newsletter"): forwarded straight to MailerLite, never written to the Sheet
@@ -14,6 +16,11 @@
  *   MAILERLITE_API_TOKEN  your MailerLite API key
  *   MAILERLITE_GROUP_ID   the group to add people to (optional; run `npm run mailerlite` to list groups)
  * Check the field keys in ML_FIELDS below against your account (`npm run mailerlite` lists them).
+ *
+ * "Clear all data" on the organiser page (type "clear"): empties Results and Joins after copying them to
+ * backup tabs. It needs this Script property, a password that is in no file (NOT the admin PIN, whose
+ * hash is public in config.js):
+ *   CLEAR_DATA_KEY        a long password only the organisers know. No property = clearing is switched off.
  */
 
 const RESULTS = 'Results';
@@ -21,6 +28,9 @@ const JOINS = 'Joins';
 const MAX_BODY = 10000;          // bytes
 const LIVE_MIN_RESPONSES = 5;    // keep in sync with config.js liveMinResponses
 const CACHE_SECONDS = 5;
+const CLEAR_PHRASE = 'clear all data'; // must match CLEAR_PHRASE in js/admin.js
+const CLEAR_MAX_TRIES = 5;             // wrong clear passwords before clearing is locked…
+const CLEAR_LOCK_SECONDS = 900;        // …for 15 minutes
 
 // MailerLite (new API, connect.mailerlite.com). Keys of the subscriber fields each form answer goes to:
 // the same fields the wcrp-academy.org sign-up form fills (checked with `npm run mailerlite`, 17 Nov 2026).
@@ -52,6 +62,7 @@ function doPost(e) {
     try {
       if (data.type === 'join') return json(saveJoin(data));
       if (data.type === 'result') return json(saveResult(data));
+      if (data.type === 'clear') return json(clearData(data));
       return json({ ok: false, error: 'unknown_type' });
     } finally {
       lock.releaseLock();
@@ -129,12 +140,46 @@ function saveResult(d) {
     clean(d.list_version, 40),
     Number(d.top_n) === 10 ? 10 : 5
   ].concat(top, [
+    list(d.most_important),
     list(d.very_important),
-    list(d.important),
-    list(d.not_important),
+    list(d.somewhat_important),
+    list(d.less_important),
     clean(d.mode, 10)
   ]));
   return { ok: true };
+}
+
+/**
+ * Organiser "Clear all data": copies Results and Joins to new backup tabs, then empties them (headers stay).
+ * Needs the typed phrase and CLEAR_DATA_KEY. Too many wrong passwords lock it for CLEAR_LOCK_SECONDS.
+ */
+function clearData(d) {
+  const key = PropertiesService.getScriptProperties().getProperty('CLEAR_DATA_KEY');
+  if (!key) return { ok: false, error: 'not_configured' };
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('clear_fails')) || 0;
+  if (fails >= CLEAR_MAX_TRIES) return { ok: false, error: 'locked' };
+  if (String(d.confirm || '').trim() !== CLEAR_PHRASE) return { ok: false, error: 'bad_confirm' };
+  if (String(d.key || '') !== key) {
+    cache.put('clear_fails', String(fails + 1), CLEAR_LOCK_SECONDS);
+    return { ok: false, error: fails + 1 >= CLEAR_MAX_TRIES ? 'locked' : 'bad_key' };
+  }
+  cache.remove('clear_fails');
+
+  const ss = SpreadsheetApp.getActive();
+  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH.mm.ss');
+  const out = { ok: true, results: 0, joins: 0, backups: [] };
+  [[RESULTS, 'results'], [JOINS, 'joins']].forEach(function (pair) {
+    const sheet = sh(pair[0]);
+    const n = sheet.getLastRow() - 1;
+    if (n < 1) return;
+    const name = pair[0] + ' backup ' + stamp;
+    sheet.copyTo(ss).setName(name);
+    sheet.getRange(2, 1, n, sheet.getLastColumn()).clearContent();
+    out[pair[1]] = n;
+    out.backups.push(name);
+  });
+  return out;
 }
 
 /** Newsletter sign-up → MailerLite. Never logs or stores the person's details. */

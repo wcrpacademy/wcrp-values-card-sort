@@ -2,7 +2,7 @@
 
 const KEY = 'wcrp-cardsort-v1';
 
-export const PILE_KEYS = ['very', 'important', 'not'];
+export const PILE_KEYS = ['most', 'very', 'somewhat', 'less']; // display order, most important first
 const STEPS = ['start', 'sort', 'review', 'choose', 'rank', 'results'];
 
 // Unambiguous characters for the anonymous code (no 0/O, 1/I/L).
@@ -44,7 +44,7 @@ export function newState(cfg, deviceId = uuid(), joinSent = false) {
     step: 'start',
     order: [],
     index: 0,
-    piles: { very: [], important: [], not: [] },
+    piles: { most: [], very: [], somewhat: [], less: [] },
     top: [],
     ranked: [],
     sent: { join: joinSent, result: false },
@@ -128,7 +128,7 @@ function fitState(s, listIds, topN) {
     return s.ranked.length > 0 && unique(s.ranked) && s.ranked.every((id) => done.has(id));
   }
 
-  const pool = new Set([...s.piles.very, ...s.piles.important]);
+  const pool = new Set([...s.piles.most, ...s.piles.very]);
   s.top = [...new Set(s.top)].filter((id) => pool.has(id)).slice(0, topN);
   const rankedFits =
     s.top.length === topN && s.ranked.length === topN && unique(s.ranked) && s.top.every((id) => s.ranked.includes(id));

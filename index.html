@@ -27,6 +27,9 @@
     <symbol id="i-check" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/>
     </symbol>
+    <symbol id="i-half" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path fill="currentColor" d="M12 4.5a7.5 7.5 0 0 0 0 15z"/>
+    </symbol>
     <symbol id="i-minus" viewBox="0 0 24 24">
       <path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" d="M6 12h12"/>
     </symbol>
@@ -142,16 +145,19 @@
           <li>
             <span class="steps__n" aria-hidden="true">1</span>
             <div class="steps__body">
-              <p data-i18n="start.step1">Sort each value into one of three piles.</p>
-              <ul class="pile-legend" aria-label="The three piles" data-i18n-label="start.pilesLabel">
+              <p data-i18n="start.step1">Sort each value into one of four piles.</p>
+              <ul class="pile-legend" aria-label="The four piles" data-i18n-label="start.pilesLabel">
+                <li class="pile-chip pile-chip--most">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span data-i18n="pile.most">Most important</span>
+                </li>
                 <li class="pile-chip pile-chip--very">
-                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg><span data-i18n="pile.very">Very important</span>
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-i18n="pile.very">Very important</span>
                 </li>
-                <li class="pile-chip pile-chip--important">
-                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg><span data-i18n="pile.important">Important</span>
+                <li class="pile-chip pile-chip--somewhat">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-half"/></svg><span data-i18n="pile.somewhat">Somewhat important</span>
                 </li>
-                <li class="pile-chip pile-chip--not">
-                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg><span data-i18n="pile.not">Not important</span>
+                <li class="pile-chip pile-chip--less">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg><span data-i18n="pile.less">Less important</span>
                 </li>
               </ul>
             </div>
@@ -229,29 +235,35 @@
       </div>
 
       <div class="pile-buttons" role="group" aria-label="Put this value in a pile" data-i18n-label="sort.pileGroup">
-        <button type="button" class="pile-btn pile-btn--very" data-pile="very" aria-describedby="pile-desc-very">
+        <button type="button" class="pile-btn pile-btn--most" data-pile="most" aria-describedby="pile-desc-most">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg>
+          <span class="pile-btn__label" data-i18n="pile.most">Most important</span>
+          <span class="pile-btn__count" data-count="most" aria-hidden="true">0</span>
+        </button>
+        <button type="button" class="pile-btn pile-btn--very" data-pile="very" aria-describedby="pile-desc-very">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>
           <span class="pile-btn__label" data-i18n="pile.very">Very important</span>
           <span class="pile-btn__count" data-count="very" aria-hidden="true">0</span>
         </button>
-        <button type="button" class="pile-btn pile-btn--important" data-pile="important" aria-describedby="pile-desc-important">
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>
-          <span class="pile-btn__label" data-i18n="pile.important">Important</span>
-          <span class="pile-btn__count" data-count="important" aria-hidden="true">0</span>
+        <button type="button" class="pile-btn pile-btn--somewhat" data-pile="somewhat" aria-describedby="pile-desc-somewhat">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-half"/></svg>
+          <span class="pile-btn__label" data-i18n="pile.somewhat">Somewhat important</span>
+          <span class="pile-btn__count" data-count="somewhat" aria-hidden="true">0</span>
         </button>
-        <button type="button" class="pile-btn pile-btn--not" data-pile="not" aria-describedby="pile-desc-not">
+        <button type="button" class="pile-btn pile-btn--less" data-pile="less" aria-describedby="pile-desc-less">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg>
-          <span class="pile-btn__label" data-i18n="pile.not">Not important</span>
-          <span class="pile-btn__count" data-count="not" aria-hidden="true">0</span>
+          <span class="pile-btn__label" data-i18n="pile.less">Less important</span>
+          <span class="pile-btn__count" data-count="less" aria-hidden="true">0</span>
         </button>
       </div>
-      <p class="sort-hint"><span data-i18n="sort.hint">Drag the card onto a pile, or tap a pile.</span><span class="key-hint" data-i18n="sort.keys"> Keys: 1, 2, 3 · Z to undo.</span></p>
+      <p class="sort-hint"><span data-i18n="sort.hint">Drag the card onto a pile, or tap a pile.</span><span class="key-hint" data-i18n="sort.keys"> Keys: 1, 2, 3, 4 · Z to undo.</span></p>
 
       <!-- Read out with each pile button: how many values are in the pile so far -->
       <div hidden>
+        <span id="pile-desc-most"></span>
         <span id="pile-desc-very"></span>
-        <span id="pile-desc-important"></span>
-        <span id="pile-desc-not"></span>
+        <span id="pile-desc-somewhat"></span>
+        <span id="pile-desc-less"></span>
       </div>
     </section>
 
@@ -263,32 +275,41 @@
       </div>
 
       <div class="piles" id="review-piles">
-        <details class="pile pile--very" data-pile="very">
+        <details class="pile pile--most" data-pile="most">
           <summary class="pile__summary">
             <span class="pile__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>
+            <span class="pile__label" data-i18n="pile.most">Most important</span>
+            <span class="pile__count"><span data-count="most">0</span><span class="visually-hidden" data-i18n="review.countUnit"> values</span></span>
+            <svg class="icon pile__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
+          </summary>
+          <ul class="pile__list" data-list="most" role="list"></ul>
+        </details>
+        <details class="pile pile--very" data-pile="very">
+          <summary class="pile__summary">
+            <span class="pile__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>
             <span class="pile__label" data-i18n="pile.very">Very important</span>
             <span class="pile__count"><span data-count="very">0</span><span class="visually-hidden" data-i18n="review.countUnit"> values</span></span>
             <svg class="icon pile__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
           </summary>
           <ul class="pile__list" data-list="very" role="list"></ul>
         </details>
-        <details class="pile pile--important" data-pile="important">
+        <details class="pile pile--somewhat" data-pile="somewhat">
           <summary class="pile__summary">
-            <span class="pile__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"/></svg></span>
-            <span class="pile__label" data-i18n="pile.important">Important</span>
-            <span class="pile__count"><span data-count="important">0</span><span class="visually-hidden" data-i18n="review.countUnit"> values</span></span>
+            <span class="pile__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-half"/></svg></span>
+            <span class="pile__label" data-i18n="pile.somewhat">Somewhat important</span>
+            <span class="pile__count"><span data-count="somewhat">0</span><span class="visually-hidden" data-i18n="review.countUnit"> values</span></span>
             <svg class="icon pile__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
           </summary>
-          <ul class="pile__list" data-list="important" role="list"></ul>
+          <ul class="pile__list" data-list="somewhat" role="list"></ul>
         </details>
-        <details class="pile pile--not" data-pile="not">
+        <details class="pile pile--less" data-pile="less">
           <summary class="pile__summary">
             <span class="pile__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-minus"/></svg></span>
-            <span class="pile__label" data-i18n="pile.not">Not important</span>
-            <span class="pile__count"><span data-count="not">0</span><span class="visually-hidden" data-i18n="review.countUnit"> values</span></span>
+            <span class="pile__label" data-i18n="pile.less">Less important</span>
+            <span class="pile__count"><span data-count="less">0</span><span class="visually-hidden" data-i18n="review.countUnit"> values</span></span>
             <svg class="icon pile__chevron" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg>
           </summary>
-          <ul class="pile__list" data-list="not" role="list"></ul>
+          <ul class="pile__list" data-list="less" role="list"></ul>
         </details>
       </div>
 
@@ -363,9 +384,9 @@
         <p data-i18n="results.copy"></p>
       </div>
 
-      <section class="subsection" id="very-all" aria-labelledby="very-all-title">
-        <h2 id="very-all-title" data-i18n="results.very"></h2>
-        <ul class="chip-list" id="very-list" role="list"></ul>
+      <section class="subsection" id="most-all" aria-labelledby="most-all-title">
+        <h2 id="most-all-title" data-i18n="results.most"></h2>
+        <ul class="chip-list" id="most-list" role="list"></ul>
       </section>
     </section>
 
@@ -468,9 +489,10 @@
         <span class="demo-card__desc" id="demo-desc">to be honest and truthful</span>
       </div>
       <div class="demo-piles">
-        <span class="demo-pile demo-pile--very"><svg class="icon" focusable="false"><use href="#i-star"/></svg></span>
-        <span class="demo-pile demo-pile--important"><svg class="icon" focusable="false"><use href="#i-check"/></svg></span>
-        <span class="demo-pile demo-pile--not"><svg class="icon" focusable="false"><use href="#i-minus"/></svg></span>
+        <span class="demo-pile demo-pile--most"><svg class="icon" focusable="false"><use href="#i-star"/></svg></span>
+        <span class="demo-pile demo-pile--very"><svg class="icon" focusable="false"><use href="#i-check"/></svg></span>
+        <span class="demo-pile demo-pile--somewhat"><svg class="icon" focusable="false"><use href="#i-half"/></svg></span>
+        <span class="demo-pile demo-pile--less"><svg class="icon" focusable="false"><use href="#i-minus"/></svg></span>
       </div>
       <span class="demo-chip" id="demo-chip">Honesty</span>
       <span class="demo-finger"></span>

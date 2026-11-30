@@ -27,7 +27,7 @@
   --navy: #232C3D;      /* text, header, primary surfaces */
   --blue: #0069A9;      /* links, secondary buttons */
   --green: #85E885;     /* main action buttons (navy text), progress, "saved" */
-  --pollen: #F3EA99;    /* "Very important" accent, badges */
+  --pollen: #F3EA99;    /* "Most important" accent, badges */
   --cyan: #06FAEA;      /* decoration only */
   --paper: #F1F1F1;     /* page background */
   --white: #FFFFFF;     /* cards */
@@ -37,8 +37,9 @@
 
   /* Derived tints: backgrounds only, text on them stays navy */
   --pollen-tint: #FBF8DC;  /* chosen rows */
-  --blue-tint: #E2EEF6;    /* "Important" accent */
-  --metal-tint: #E3E6E8;   /* "Not important" accent */
+  --blue-tint: #E2EEF6;    /* "Very important" accent */
+  --green-tint: #E1F8E1;   /* "Somewhat important" accent */
+  --metal-tint: #E3E6E8;   /* "Less important" accent */
   --green-hover: #6FDC6F;  /* primary button hover (navy text still > 8:1) */
   --line: #D5D9DC;         /* decorative dividers only; form borders use --metal */
 

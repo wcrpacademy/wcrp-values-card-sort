@@ -93,7 +93,7 @@ test.describe('admin view', () => {
     await expect(page.getByRole('button', { name: 'Start sorting' })).toBeVisible();
   });
 
-  test('wrong PIN is refused; right PIN shows counts; Lock hides them again', async ({ page, request }) => {
+  test('wrong PIN is refused; right PIN shows counts; Log out hides them again', async ({ page, request }) => {
     await request.post('/__test/seed?n=7');
     await page.goto('/admin.html');
     await expect(page.locator('#dash')).toBeHidden();
@@ -114,8 +114,113 @@ test.describe('admin view', () => {
 
     await page.reload(); // still unlocked in this tab
     await expect(page.locator('#dash')).toBeVisible();
-    await page.getByRole('button', { name: 'Lock' }).click();
+    await page.getByRole('button', { name: 'Log out' }).click();
     await expect(page.locator('#lock')).toBeVisible();
+    await expect(page.locator('#idle-note')).toBeHidden(); // only after an automatic logout
+  });
+
+  test('clear all data: needs the typed phrase and the clear password; empties Results and Joins, keeps a backup', async ({ page, request }) => {
+    await request.post('/__test/seed?n=6');
+    await page.goto('/admin.html');
+    await page.getByLabel('PIN', { exact: true }).fill('1234');
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await expect(page.locator('#t-finished')).toHaveText('6');
+
+    await page.getByRole('button', { name: 'Clear all data…' }).click();
+    await expect(page.locator('#clear-q')).toContainText('This removes 6 results');
+    const go = page.getByRole('button', { name: 'I understand, clear all data' });
+    await expect(go).toHaveAttribute('aria-disabled', 'true');
+
+    // Cancel forgets what was typed
+    await page.getByLabel('Clear password').fill('test-clear');
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Clear all data…' }).click();
+    await expect(page.getByLabel('Clear password')).toHaveValue('');
+
+    // Phrase not typed exactly: the button stays off and nothing is sent
+    await page.getByLabel('Clear password').fill('test-clear');
+    await page.getByLabel('To confirm, type clear all data').fill('Clear all data');
+    await expect(go).toHaveAttribute('aria-disabled', 'true');
+    await page.getByLabel('To confirm, type clear all data').press('Enter'); // Playwright won't click an aria-disabled button
+    await expect(page.locator('#clear-error-text')).toHaveText('Type "clear all data" exactly to confirm.');
+    expect((await sheet(request)).results).toHaveLength(6);
+
+    // Wrong password: refused by the Apps Script
+    await page.getByLabel('Clear password').fill('wrong');
+    await page.getByLabel('To confirm, type clear all data').fill('clear all data');
+    await expect(go).toHaveAttribute('aria-disabled', 'false');
+    await go.click();
+    await expect(page.locator('#clear-error-text')).toHaveText("That clear password isn't right. Nothing was cleared.");
+    expect((await sheet(request)).results).toHaveLength(6);
+
+    // Right password and phrase: cleared, backed up, counts back to zero
+    await page.getByLabel('Clear password').fill('test-clear');
+    await go.click();
+    await expect(page.locator('#clear-done')).toHaveText(/^Cleared 6 results and 6 joins\. A copy is in the Sheet tabs "Results backup .+" and "Joins backup .+"\.$/);
+    await expect(page.locator('#clear-form')).toBeHidden();
+    await expect(page.locator('#t-finished')).toHaveText('0');
+    await expect(page.locator('#t-joined')).toHaveText('0');
+    const s = await sheet(request);
+    expect(s.results).toHaveLength(0);
+    expect(s.joins).toHaveLength(0);
+    expect(Object.values(s.backups).map((rows) => rows.length)).toEqual([6, 6]);
+
+    // New answers still land after a clear
+    await jumpTo(page, 'rank');
+    await page.getByRole('button', { name: 'See my results' }).click();
+    await expect(page.locator('#save-status-text')).toHaveText('Saved');
+    expect((await sheet(request)).results).toHaveLength(1);
+  });
+
+  test('clear all data locks after 5 wrong clear passwords', async ({ page, request }) => {
+    await request.post('/__test/seed?n=1');
+    await page.goto('/admin.html');
+    await page.getByLabel('PIN', { exact: true }).fill('1234');
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await page.getByRole('button', { name: 'Clear all data…' }).click();
+    await page.getByLabel('To confirm, type clear all data').fill('clear all data');
+    const go = page.getByRole('button', { name: 'I understand, clear all data' });
+    for (let i = 1; i <= 5; i++) {
+      await page.getByLabel('Clear password').fill(`wrong-${i}`);
+      await go.click();
+      await expect(page.locator('#clear-error-text')).toHaveText(i < 5 ? "That clear password isn't right. Nothing was cleared." : /locked for 15 minutes/);
+      await expect(go).toHaveText('I understand, clear all data');
+    }
+    await page.getByLabel('Clear password').fill('test-clear'); // even the right one, while locked
+    await go.click();
+    await expect(page.locator('#clear-error-text')).toHaveText(/locked for 15 minutes/);
+    expect((await sheet(request)).results).toHaveLength(1);
+  });
+
+  test('logs out after 60 s without activity, with a 20 s warning and "Stay logged in"', async ({ page }) => {
+    await page.clock.install();
+    await page.goto('/admin.html');
+    await page.getByLabel('PIN', { exact: true }).fill('1234');
+    await page.getByRole('button', { name: 'Unlock' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Group results' })).toBeVisible();
+    const warning = page.locator('#idle-warning');
+
+    await page.clock.runFor(39_000);
+    await expect(warning).toBeHidden();
+    await page.clock.runFor(2_000); // 41 s idle: the warning, with the time left
+    await expect(warning).toBeVisible();
+    await expect(page.getByRole('alert')).toHaveText('Nothing has happened on this page for a while. You will be logged out soon.');
+    await expect(page.locator('#idle-secs')).toHaveText('19');
+
+    await page.getByRole('button', { name: 'Stay logged in' }).click(); // starts the minute again
+    await expect(warning).toBeHidden();
+    await page.clock.runFor(30_000);
+    await expect(warning).toBeHidden();
+    await expect(page.locator('#dash')).toBeVisible();
+
+    await page.clock.runFor(31_000); // 61 s since the click: logged out
+    await expect(page.locator('#lock')).toBeVisible();
+    await expect(page.locator('#dash')).toBeHidden();
+    await expect(page.locator('#idle-note')).toHaveText('You were logged out because nothing happened on the page for 1 minute.');
+    expect(await page.evaluate(() => sessionStorage.getItem('wcrp-cardsort-admin'))).toBeNull();
+
+    await page.reload(); // the note is shown once
+    await expect(page.locator('#idle-note')).toBeHidden();
   });
 
   test('counts stay hidden under 5 results', async ({ page, request }) => {

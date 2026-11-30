@@ -18,9 +18,9 @@ Reference Doc Lau shared: https://drjennyshields.com/values-card-sort/. Copy the
 ## 2. Participant flow (until Step 2, as in the session plan)
 
 0. **Start:** short intro, consent line ("Your answers are saved anonymously for the facilitators"), participant code (see §5). No names, no email.
-1. **Sort:** one card at a time → Very important / Important / Not important. Progress bar, undo, review piles before continuing.
-2. **Top values:** pick the top 5 from "Very important" (fill from "Important" if fewer than 5), then order them with up/down buttons.
-3. **Results:** ranked top 5 + full "Very important" list. Sending happens automatically; status shown ("Saved" / "Not sent yet, retrying"). No download button (removed 17 Nov). Reminder to copy the top 5 onto the worksheet.
+1. **Sort:** one card at a time → Most important / Very important / Somewhat important / Less important (four piles, as in the reference; changed from three on 30 Nov 2026). Progress bar, undo, review piles before continuing.
+2. **Top values:** pick the top 5 from "Most important" (fill from "Very important" if fewer than 5), then order them with up/down buttons.
+3. **Results:** ranked top 5 + full "Most important" list. Sending happens automatically; status shown ("Saved" / "Not sent yet, retrying"). No download button (removed 17 Nov). Reminder to copy the top 5 onto the worksheet.
 
 ## 3. Values list
 
@@ -49,7 +49,7 @@ Rules for both:
 
 **Google Sheet:** "Database" (Ken's Drive; link kept by Ken). Set up 16 Nov with two tabs, header row frozen, time zone Africa/Johannesburg:
 
-- **Results:** `submission_id, submitted_at, participant_code, id_mode, list_version, top_n, top_1 … top_10, very_important, important, not_important, mode` (top_6–top_10 stay empty when `topN` is 5; piles are `; `-separated).
+- **Results:** `submission_id, submitted_at, participant_code, id_mode, list_version, top_n, top_1 … top_10, most_important, very_important, somewhat_important, less_important, mode` (top_6–top_10 stay empty when `topN` is 5; piles are `; `-separated).
 - **Joins:** `device_id, joined_at, mode` (one row per phone that opened the page).
 
 The offline `results.csv` and `joins.csv` use the same columns, so importing is a paste.
@@ -68,7 +68,9 @@ The receiver is written: `apps-script.gs` (handles `join` and `result` posts, de
 
 **`server.py` (offline):** Python standard library only. Serves the files, accepts `POST /api/submit`, dedupes by `submission_id`, appends to `results.csv` (UTF-8 with BOM for Excel) with a file lock. No IPs logged.
 
-**Facilitator view (`admin.html`):** submission count, top values across the group (counts), CSV download. Online: reads the Sheet through a separate read-only Apps Script `doGet`. Offline: reads from `server.py`. Protected by a PIN (kept by Ken, not in any file in the vault).
+**Facilitator view (`admin.html`):** submission count, top values across the group (counts), CSV download. Online: reads the Sheet through a separate read-only Apps Script `doGet`. Offline: reads from `server.py`. Protected by a PIN (kept by Ken, not in any file in the vault). A **Log out** button returns to the PIN screen, and the page logs out by itself after `adminIdleSeconds` (default 60) without a tap, click, key, scroll or mouse movement (added 30 Nov, Ken). 20 seconds before, a "Stay logged in" banner appears (WCAG 2.2.1); the PIN screen then says why it logged out.
+
+**Clear all data (added 30 Nov, Ken):** a button in `admin.html` that empties the Results and Joins tabs for everyone, for removing test answers before the session. Like deleting a GitHub repo, it stays off until the organiser types `clear all data`, and it also needs the clear password (`CLEAR_DATA_KEY` in Script properties, never in a file; the PIN alone is not enough because its hash is public). The Apps Script copies both tabs to `Results backup <date time>` / `Joins backup <date time>` first, so a mistake can be undone; delete those tabs when they are no longer needed. 5 wrong passwords lock it for 15 minutes. Online only.
 
 ## 5c. Newsletter sign-up (added 17 Nov, Ken)
 
@@ -105,6 +107,7 @@ window.CARD_SORT_CONFIG = {
 | `topN` | 5 / 10 | How many top values they pick and rank. |
 | `valuesList` | full / trimmed | 83 cards or the shorter list. |
 | `languages` | `["en", "fr"]` / `["en"]` | A flag menu in the header switches the participant page between English and French. It starts in the phone's language and remembers the choice. |
+| `adminIdleSeconds` | `60` (30 or more) | Nothing for participants. The organiser view logs out after this many seconds without activity, with a "Stay logged in" warning 20 s before. |
 | `oneEntryPerDevice` | `true` / `false` | `true` (default, Ken 17 Nov): once someone reaches Results, "Start again" is replaced by "Thanks for taking part. Each phone can send one set of answers." and reopening the page shows their results again. "Start over" mid-sort still works. Remembered on the phone only, so a private tab or another browser can still send a second set; nothing stronger is possible without identifying people. `false` brings "Start again" back (for testing). |
 
 The start screen's consent line changes with `idMode`, so it always says honestly what is stored.

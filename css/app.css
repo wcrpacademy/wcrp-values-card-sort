@@ -412,11 +412,12 @@ h2 {
 @media (max-width: 30rem) {
   .steps__body .pile-legend { margin-left: -44px; }
 }
-.pile-chip--very { background: var(--pollen); }
-.pile-chip--important { background: var(--blue-tint); }
-.pile-chip--important .icon { color: var(--blue); }
-.pile-chip--not { background: var(--metal-tint); }
-.pile-chip--not .icon { color: var(--ink-soft); }
+.pile-chip--most { background: var(--pollen); }
+.pile-chip--very { background: var(--blue-tint); }
+.pile-chip--very .icon { color: var(--blue); }
+.pile-chip--somewhat { background: var(--green-tint); }
+.pile-chip--less { background: var(--metal-tint); }
+.pile-chip--less .icon { color: var(--ink-soft); }
 
 .meta {
   display: flex;
@@ -786,42 +787,54 @@ body.is-dragging-card .value-card--next { visibility: visible; }
   z-index: 11;
   pointer-events: none;
 }
-.value-card--to-very { background: var(--pollen); }
-.value-card--to-important { background: var(--blue-tint); }
-.value-card--to-not { background: var(--metal-tint); }
+.value-card--to-most { background: var(--pollen); }
+.value-card--to-very { background: var(--blue-tint); }
+.value-card--to-somewhat { background: var(--green-tint); }
+.value-card--to-less { background: var(--metal-tint); }
 .value-card.is-entering { animation: card-in 0.22s ease-out; }
 @keyframes card-in {
   from { opacity: 0; transform: translateY(10px) scale(0.97); }
 }
 
+/* Four piles: two by two on phones (most important top left), one row of four from 560px */
 .pile-buttons {
   display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
+@media (min-width: 560px) {
+  .pile-buttons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+/* Icon and count on top, the label underneath (it may wrap to two lines) */
 .pile-btn {
   appearance: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto;
+  grid-template-areas: "icon count" "label label";
+  justify-content: center;
+  align-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 4px 8px;
   width: 100%;
-  min-height: 52px;
-  padding: 8px 10px 8px 16px;
+  min-height: 88px;
+  padding: 10px 8px;
   border: 2px solid var(--navy);
-  border-radius: var(--radius-pill);
+  border-radius: 20px;
   color: var(--navy);
   font: inherit;
   font-weight: 700;
   line-height: 1.25;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.1s ease;
 }
 .pile-btn:active { transform: scale(0.97); }
-.pile-btn .icon { width: 22px; height: 22px; }
-.pile-btn__label { flex: 1; }
+.pile-btn .icon { grid-area: icon; width: 22px; height: 22px; }
+.pile-btn__label { grid-area: label; }
 .pile-btn__count {
+  grid-area: count;
   min-width: 2.25rem;
   padding: 3px 8px;
   border-radius: var(--radius-pill);
@@ -829,11 +842,12 @@ body.is-dragging-card .value-card--next { visibility: visible; }
   font-size: 0.875rem;
   text-align: center;
 }
-.pile-btn--very { background: var(--pollen); }
-.pile-btn--important { background: var(--blue-tint); border-color: var(--blue); }
-.pile-btn--important .icon { color: var(--blue); }
-.pile-btn--not { background: var(--metal-tint); border-color: var(--metal); }
-.pile-btn--not .icon { color: var(--ink-soft); }
+.pile-btn--most { background: var(--pollen); }
+.pile-btn--very { background: var(--blue-tint); border-color: var(--blue); }
+.pile-btn--very .icon { color: var(--blue); }
+.pile-btn--somewhat { background: var(--green-tint); }
+.pile-btn--less { background: var(--metal-tint); border-color: var(--metal); }
+.pile-btn--less .icon { color: var(--ink-soft); }
 
 /* While a card is dragged, the piles become drop zones and the one under the finger lights up */
 body.is-dragging-card .pile-btn { border-style: dashed; }
@@ -847,21 +861,6 @@ body.is-dragging-card .pile-btn { border-style: dashed; }
 .is-bumped { animation: bump 0.25s ease-out; }
 @keyframes bump {
   40% { transform: scale(1.25); }
-}
-
-/* Side by side from 400px up */
-@media (min-width: 400px) {
-  .pile-buttons { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pile-btn {
-    flex-direction: column;
-    justify-content: center;
-    gap: 6px;
-    min-height: 104px;
-    padding: 12px 6px;
-    border-radius: 20px;
-    text-align: center;
-  }
-  .pile-btn__label { flex: none; }
 }
 
 .sort-hint {
@@ -907,9 +906,10 @@ body.is-dragging-card .pile-btn { border-style: dashed; }
   display: grid;
   place-items: center;
 }
-.pile--very .pile__icon { background: var(--pollen); }
-.pile--important .pile__icon { background: var(--blue-tint); color: var(--blue); }
-.pile--not .pile__icon { background: var(--metal-tint); color: var(--ink-soft); }
+.pile--most .pile__icon { background: var(--pollen); }
+.pile--very .pile__icon { background: var(--blue-tint); color: var(--blue); }
+.pile--somewhat .pile__icon { background: var(--green-tint); }
+.pile--less .pile__icon { background: var(--metal-tint); color: var(--ink-soft); }
 .pile__label {
   flex: 1;
   min-width: 0;
@@ -1272,7 +1272,7 @@ body.is-dragging-card .pile-btn { border-style: dashed; }
   text-align: center;
 }
 
-/* The little looping demo: card → small card → onto "Very important" (3.6 s) */
+/* The little looping demo: card → small card → onto "Very important", the second of four piles (3.6 s) */
 .tutorial__scene {
   position: relative;
   flex: none;
@@ -1304,7 +1304,7 @@ body.is-dragging-card .pile-btn { border-style: dashed; }
   right: 0;
   left: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 .demo-pile {
@@ -1314,9 +1314,10 @@ body.is-dragging-card .pile-btn { border-style: dashed; }
   display: grid;
   place-items: center;
 }
-.demo-pile--very { background: var(--pollen); animation: demo-target 3.6s infinite; }
-.demo-pile--important { background: var(--blue-tint); border-color: var(--blue); color: var(--blue); }
-.demo-pile--not { background: var(--metal-tint); border-color: var(--metal); color: var(--ink-soft); }
+.demo-pile--most { background: var(--pollen); }
+.demo-pile--very { background: var(--blue-tint); border-color: var(--blue); color: var(--blue); animation: demo-target 3.6s infinite; }
+.demo-pile--somewhat { background: var(--green-tint); }
+.demo-pile--less { background: var(--metal-tint); border-color: var(--metal); color: var(--ink-soft); }
 /* Centred on (0,0), then moved by transform to the centre of each spot */
 .demo-chip {
   position: absolute;
@@ -1355,14 +1356,14 @@ body.is-dragging-card .pile-btn { border-style: dashed; }
 @keyframes demo-chip {
   0%, 12% { transform: translate(130px, 38px) scale(1.8); opacity: 0; }
   20% { transform: translate(130px, 38px) scale(1); opacity: 1; }
-  56% { transform: translate(40px, 138px) scale(1); opacity: 1; }
-  68%, 100% { transform: translate(40px, 138px) scale(0.35); opacity: 0; }
+  56% { transform: translate(96px, 138px) scale(1); opacity: 1; }
+  68%, 100% { transform: translate(96px, 138px) scale(0.35); opacity: 0; }
 }
 @keyframes demo-finger {
   0%, 10% { transform: translate(130px, 70px) scale(1.4); opacity: 0; }
   18%, 20% { transform: translate(130px, 70px) scale(1); opacity: 1; }
-  56% { transform: translate(40px, 170px) scale(1); opacity: 1; }
-  64%, 100% { transform: translate(40px, 170px) scale(1.3); opacity: 0; }
+  56% { transform: translate(96px, 170px) scale(1); opacity: 1; }
+  64%, 100% { transform: translate(96px, 170px) scale(1.3); opacity: 0; }
 }
 @keyframes demo-target {
   0%, 40% { box-shadow: none; transform: none; }
@@ -1374,8 +1375,8 @@ body.is-dragging-card .pile-btn { border-style: dashed; }
   .tutorial[open], .demo-card, .demo-pile--very, .demo-chip, .demo-finger { animation-name: none !important; }
   .demo-card { opacity: 0.3; }
   .demo-pile--very { box-shadow: 0 0 0 4px var(--green); }
-  .demo-chip { transform: translate(40px, 126px); }
-  .demo-finger { transform: translate(40px, 160px); }
+  .demo-chip { transform: translate(96px, 126px); }
+  .demo-finger { transform: translate(96px, 160px); }
 }
 
 /* ---------- Loading / error ---------- */
@@ -1743,9 +1744,10 @@ body:not([data-step="start"]):not([data-step="results"]) .credit,
 body:not([data-step="start"]):not([data-step="results"]) .site-footer,
 body:not([data-step="start"]):not([data-step="results"]) .site-bottom { display: none; }
 
-/* ---------- Short screens: keep the three pile buttons in view ---------- */
+/* ---------- Short screens: keep the four pile buttons in view ---------- */
 @media (max-height: 600px) {
   body[data-step="sort"] .shell { padding-top: 12px; }
+  .pile-btn { min-height: 76px; padding-top: 6px; padding-bottom: 6px; }
   .value-card {
     min-height: 9.5rem;
     padding-top: 16px;

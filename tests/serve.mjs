@@ -5,7 +5,8 @@
 //   node tests/serve.mjs [port]      → http://127.0.0.1:4180/   (live.html, admin.html too)
 //
 // Test-only routes: GET /__test/state, POST /__test/reset, POST /__test/seed?n=6, POST /__test/outage?on=1
-// The admin PIN in this server is 1234 (or TEST_PIN). Nothing here touches Google or MailerLite.
+// The admin PIN in this server is 1234 (or TEST_PIN); the clear password is test-clear (or TEST_CLEAR_KEY).
+// Nothing here touches Google or MailerLite.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ import vm from 'node:vm';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2] || process.env.PORT || 4180);
 const PIN = process.env.TEST_PIN || '1234';
+const CLEAR_KEY = process.env.TEST_CLEAR_KEY || 'test-clear';
 
 // Same files the deploy uploads. Everything else (.env, docs, tests, scripts…) is a 404.
 const ALLOW = /^\/(index\.html|live\.html|admin\.html|config\.js|values\.json|(css|js|fonts|img|qr)\/[\w.-]+)$/;
@@ -33,20 +35,26 @@ const TYPES = {
 
 // ---------- Mock Apps Script ----------
 const RESULTS_HEADER = ['submission_id', 'submitted_at', 'participant_code', 'id_mode', 'list_version', 'top_n',
-  ...Array.from({ length: 10 }, (_, i) => `top_${i + 1}`), 'very_important', 'important', 'not_important', 'mode'];
+  ...Array.from({ length: 10 }, (_, i) => `top_${i + 1}`), 'most_important', 'very_important', 'somewhat_important', 'less_important', 'mode'];
 const JOINS_HEADER = ['device_id', 'joined_at', 'mode'];
 
-function makeSheet(header) {
-  const rows = [header];
+function makeSheet(header, from = [header]) {
+  const rows = from.map((r) => [...r]);
   return {
     rows,
     appendRow: (r) => rows.push([...r]),
+    // Sheet.copyTo(spreadsheet).setName(name): the copy is added as a new tab
+    copyTo: () => {
+      const copy = makeSheet(header, rows);
+      return { setName: (n) => { sheets[n] = copy; return copy; } };
+    },
     getLastRow: () => rows.length,
     getLastColumn: () => header.length,
     getRange: (r, c, nr, nc) => {
       const slice = rows.slice(r - 1, r - 1 + nr);
       return {
         getValues: () => slice.map((row) => Array.from({ length: nc }, (_, j) => row[c - 1 + j] ?? '')),
+        clearContent: () => rows.splice(r - 1, nr), // whole rows only (all clearData needs); getLastRow then shrinks as in Sheets
         createTextFinder: (v) => ({
           matchEntireCell() { return this; },
           findNext: () => (slice.some((row) => String(row[c - 1]) === String(v)) ? {} : null),
@@ -78,7 +86,13 @@ const gs = vm.createContext({
       remove: (k) => cache.delete(k),
     }),
   },
-  PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => ({ MAILERLITE_API_TOKEN: 'test-key', MAILERLITE_GROUP_ID: 'test-group' })[k] || null }) },
+  PropertiesService: {
+    getScriptProperties: () => ({
+      getProperty: (k) => ({ MAILERLITE_API_TOKEN: 'test-key', MAILERLITE_GROUP_ID: 'test-group', CLEAR_DATA_KEY: CLEAR_KEY })[k] || null,
+    }),
+  },
+  Utilities: { formatDate: (d) => d.toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '.') },
+  Session: { getScriptTimeZone: () => 'UTC' },
   UrlFetchApp: {
     fetch: (url, opts) => {
       const body = JSON.parse(opts.payload);
@@ -103,7 +117,7 @@ function seed(n) {
     }
     const id = `seed-${Date.now()}-${i}-${Math.random().toString(16).slice(2, 8)}`;
     sheets.Joins.appendRow([`dev-${id}`, new Date(), 'online']);
-    sheets.Results.appendRow([id, new Date(), `P-S${i}`, 'anonymous', 'miller-2001-v1', 5, ...top, '', '', '', '', '', top.join('; '), '', '', 'online']);
+    sheets.Results.appendRow([id, new Date(), `P-S${i}`, 'anonymous', 'miller-2001-v1', 5, ...top, '', '', '', '', '', top.join('; '), '', '', '', 'online']);
   }
   cache.clear();
 }
@@ -131,7 +145,10 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (path.startsWith('/__test/')) {
-    if (path === '/__test/state') return send(res, 200, JSON.stringify({ results: sheets.Results.rows.slice(1), joins: sheets.Joins.rows.slice(1), mailerlite }));
+    if (path === '/__test/state') {
+      const backups = Object.fromEntries(Object.entries(sheets).filter(([n]) => / backup /.test(n)).map(([n, s]) => [n, s.rows.slice(1)]));
+      return send(res, 200, JSON.stringify({ results: sheets.Results.rows.slice(1), joins: sheets.Joins.rows.slice(1), backups, mailerlite }));
+    }
     if (path === '/__test/reset' && req.method === 'POST') { reset(); outage = false; return send(res, 200, '{"ok":true}'); }
     if (path === '/__test/seed' && req.method === 'POST') { seed(Number(url.searchParams.get('n') || 6)); return send(res, 200, '{"ok":true}'); }
     if (path === '/__test/outage' && req.method === 'POST') { outage = url.searchParams.get('on') === '1'; return send(res, 200, '{"ok":true}'); }

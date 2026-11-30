@@ -12,9 +12,10 @@ const TOP_N = [5, 10];
 
 // Each pile is always shown by colour + label + icon, never colour alone. Labels: i18n.js "pile.<key>".
 const PILES = {
-  very: { icon: 'star' },
-  important: { icon: 'check' },
-  not: { icon: 'minus' },
+  most: { icon: 'star' },
+  very: { icon: 'check' },
+  somewhat: { icon: 'half' },
+  less: { icon: 'minus' },
 };
 const pileLabel = (key) => t(`pile.${key}`);
 
@@ -266,7 +267,7 @@ function wireStart() {
     // A fresh deck, in a different random order on every phone.
     state.order = shuffle(values.map((v) => v.id));
     state.index = 0;
-    state.piles = { very: [], important: [], not: [] };
+    state.piles = { most: [], very: [], somewhat: [], less: [] };
     state.top = [];
     state.ranked = [];
     go('sort');
@@ -324,13 +325,13 @@ function wireSort() {
   $('#undo-btn').addEventListener('click', undo);
   wireDrag();
 
-  // Keyboard: 1 / 2 / 3 sort, Z or Backspace undoes.
+  // Keyboard: 1 / 2 / 3 / 4 sort (most to less important), Z or Backspace undoes.
   document.addEventListener('keydown', (e) => {
     if (state.step !== 'sort' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (!$('#restart-confirm').hidden || $('#tutorial').open || document.body.classList.contains('is-dragging-card')) return;
     if ($('#lang-btn').getAttribute('aria-expanded') === 'true') return;
     if (e.target instanceof Element && e.target.closest('input, select, textarea')) return;
-    const pile = { 1: 'very', 2: 'important', 3: 'not' }[e.key];
+    const pile = PILE_KEYS[Number(e.key) - 1];
     if (pile) {
       e.preventDefault();
       sortCard(pile);
@@ -556,8 +557,8 @@ function cardOut(pile) {
 // ---------- 2. Review piles ----------
 
 function renderReview() {
-  // One pile open at a time: start with Very important (or the first pile that has values).
-  const first = PILE_KEYS.find((k) => state.piles[k].length) || 'very';
+  // One pile open at a time: start with Most important (or the first pile that has values).
+  const first = PILE_KEYS.find((k) => state.piles[k].length) || 'most';
   for (const d of $$('details.pile')) d.open = d.dataset.pile === first;
   renderReviewLists();
 }
@@ -600,12 +601,12 @@ function reviewRow(id, pile) {
 
 /** Can the person go on to choose, and what should they know first? */
 function reviewCheck() {
-  const very = state.piles.very.length;
-  const pool = very + state.piles.important.length;
+  const most = state.piles.most.length;
+  const pool = most + state.piles.very.length;
   if (pool < cfg.topN) {
     return { ok: false, note: t('review.needMore', { topN: cfg.topN }) };
   }
-  if (very < cfg.topN) return { ok: true, note: t('review.alsoImportant') };
+  if (most < cfg.topN) return { ok: true, note: t('review.alsoVery') };
   return { ok: true, note: '' };
 }
 
@@ -650,10 +651,10 @@ function moveValue(id, to) {
 
 // ---------- 3. Choose top N ----------
 
-/** "Very important", plus "Important" when there are fewer than topN to choose from. */
+/** "Most important", plus "Very important" when there are fewer than topN to choose from. */
 function chooseGroups() {
-  const groups = [{ key: 'very', ids: byName(state.piles.very) }];
-  if (state.piles.very.length < cfg.topN) groups.push({ key: 'important', ids: byName(state.piles.important) });
+  const groups = [{ key: 'most', ids: byName(state.piles.most) }];
+  if (state.piles.most.length < cfg.topN) groups.push({ key: 'very', ids: byName(state.piles.very) });
   return groups.filter((g) => g.ids.length);
 }
 
@@ -661,11 +662,11 @@ function renderChoose() {
   const groups = chooseGroups();
   const allowed = new Set(groups.flatMap((g) => g.ids));
   const kept = state.top.filter((id) => allowed.has(id));
-  // First time here with topN or fewer "Very important" values: they all start chosen.
-  state.top = !kept.length && state.piles.very.length <= cfg.topN ? [...state.piles.very] : kept;
+  // First time here with topN or fewer "Most important" values: they all start chosen.
+  state.top = !kept.length && state.piles.most.length <= cfg.topN ? [...state.piles.most] : kept;
   saveState(state);
 
-  $('#choose-extra').hidden = !groups.some((g) => g.key === 'important');
+  $('#choose-extra').hidden = !groups.some((g) => g.key === 'very');
   $('#choose-groups').replaceChildren(...groups.map(chooseGroup));
   renderChooseStatus();
 }
@@ -793,7 +794,7 @@ function moveRank(id, dir) {
 
 function renderResults() {
   bind('rankedCount', state.ranked.length);
-  bind('veryCount', state.piles.very.length);
+  bind('mostCount', state.piles.most.length);
   bind('code', state.code);
 
   $('#top-list').replaceChildren(
@@ -813,9 +814,9 @@ function renderResults() {
     })
   );
 
-  const very = byName(state.piles.very);
-  $('#very-all').hidden = !very.length;
-  $('#very-list').replaceChildren(...very.map((id) => el('li', { class: 'chip', text: vName(byId.get(id)) })));
+  const most = byName(state.piles.most);
+  $('#most-all').hidden = !most.length;
+  $('#most-list').replaceChildren(...most.map((id) => el('li', { class: 'chip', text: vName(byId.get(id)) })));
 
   queueResult();
   renderSaveStatus();
@@ -840,9 +841,10 @@ function resultBody() {
     list_version: cfg.listVersion,
     top_n: state.ranked.length,
     top: state.ranked.map((id) => byId.get(id).name),
+    most_important: names(state.piles.most),
     very_important: names(state.piles.very),
-    important: names(state.piles.important),
-    not_important: names(state.piles.not),
+    somewhat_important: names(state.piles.somewhat),
+    less_important: names(state.piles.less),
   };
 }
 

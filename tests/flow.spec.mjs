@@ -19,7 +19,7 @@ test('full run: sort 45 cards, review, choose, rank, results; saved exactly once
 
   await sortCards(page, 45);
   await expect(page.getByRole('heading', { level: 1, name: 'Review your piles' })).toBeVisible();
-  await expect(page.locator('.pile__count')).toHaveText(['15 values', '15 values', '15 values']);
+  await expect(page.locator('.pile__count')).toHaveText(['12 values', '11 values', '11 values', '11 values']);
 
   await page.getByRole('button', { name: 'Choose my top 5' }).click();
   const boxes = page.locator('.check-row input');
@@ -42,8 +42,11 @@ test('full run: sort 45 cards, review, choose, rank, results; saved exactly once
   expect(row.slice(3, 6)).toEqual(['anonymous', 'miller-2001-v1', 5]); // id_mode, list_version, top_n
   expect(row.slice(6, 11)).toEqual([names[1], names[0], names[2], names[3], names[4]]); // top_1..top_5
   expect(row.slice(11, 16)).toEqual(['', '', '', '', '']); // top_6..top_10 empty
-  expect(row[16].split('; ')).toHaveLength(15); // very_important
-  expect(row[19]).toBe('online'); // mode
+  expect(row[16].split('; ')).toHaveLength(12); // most_important
+  expect(row[17].split('; ')).toHaveLength(11); // very_important
+  expect(row[18].split('; ')).toHaveLength(11); // somewhat_important
+  expect(row[19].split('; ')).toHaveLength(11); // less_important
+  expect(row[20]).toBe('online'); // mode
 
   await page.reload();
   await expect(page.locator('#save-status-text')).toHaveText('Saved');
