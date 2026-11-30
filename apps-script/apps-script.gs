@@ -18,9 +18,10 @@
  * Check the field keys in ML_FIELDS below against your account (`npm run mailerlite` lists them).
  *
  * "Clear all data" on the organiser page (type "clear"): empties Results and Joins after copying them to
- * backup tabs. It needs this Script property, a password that is in no file (NOT the admin PIN, whose
- * hash is public in config.js):
- *   CLEAR_DATA_KEY        a long password only the organisers know. No property = clearing is switched off.
+ * backup tabs. Like the Wheel of Power, it checks the organiser PIN against this Script property:
+ *   ADMIN_PIN_HASH        the same hash as adminPinHash in config.js (`npm run pin`). No property = clearing is off.
+ * The hash is public in config.js, so use a PIN of 8+ characters; wrong PINs lock clearing for 15 minutes,
+ * and every clear keeps a backup tab, so a clear can always be undone.
  */
 
 const RESULTS = 'Results';
@@ -29,7 +30,7 @@ const MAX_BODY = 10000;          // bytes
 const LIVE_MIN_RESPONSES = 5;    // keep in sync with config.js liveMinResponses
 const CACHE_SECONDS = 5;
 const CLEAR_PHRASE = 'clear all data'; // must match CLEAR_PHRASE in js/admin.js
-const CLEAR_MAX_TRIES = 5;             // wrong clear passwords before clearing is locked…
+const CLEAR_MAX_TRIES = 5;             // wrong PINs before clearing is locked…
 const CLEAR_LOCK_SECONDS = 900;        // …for 15 minutes
 
 // MailerLite (new API, connect.mailerlite.com). Keys of the subscriber fields each form answer goes to:
@@ -151,18 +152,20 @@ function saveResult(d) {
 
 /**
  * Organiser "Clear all data": copies Results and Joins to new backup tabs, then empties them (headers stay).
- * Needs the typed phrase and CLEAR_DATA_KEY. Too many wrong passwords lock it for CLEAR_LOCK_SECONDS.
+ * Needs the typed phrase and the organiser PIN (checked against ADMIN_PIN_HASH). Too many wrong PINs lock
+ * it for CLEAR_LOCK_SECONDS.
  */
 function clearData(d) {
-  const key = PropertiesService.getScriptProperties().getProperty('CLEAR_DATA_KEY');
-  if (!key) return { ok: false, error: 'not_configured' };
+  const want = String(PropertiesService.getScriptProperties().getProperty('ADMIN_PIN_HASH') || '').trim().toLowerCase();
+  if (!want) return { ok: false, error: 'no_pin_set' };
   const cache = CacheService.getScriptCache();
   const fails = Number(cache.get('clear_fails')) || 0;
   if (fails >= CLEAR_MAX_TRIES) return { ok: false, error: 'locked' };
   if (String(d.confirm || '').trim() !== CLEAR_PHRASE) return { ok: false, error: 'bad_confirm' };
-  if (String(d.key || '') !== key) {
+  const pin = typeof d.pin === 'string' ? d.pin.trim() : '';
+  if (!pin || pin.length > 100 || sha256Hex(pin) !== want) {
     cache.put('clear_fails', String(fails + 1), CLEAR_LOCK_SECONDS);
-    return { ok: false, error: fails + 1 >= CLEAR_MAX_TRIES ? 'locked' : 'bad_key' };
+    return { ok: false, error: fails + 1 >= CLEAR_MAX_TRIES ? 'locked' : 'pin' };
   }
   cache.remove('clear_fails');
 
@@ -228,6 +231,11 @@ function subscribe(d) {
 }
 
 // ---------- helpers ----------
+function sha256Hex(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s, Utilities.Charset.UTF_8)
+    .map(function (b) { return ((b + 256) % 256).toString(16).padStart(2, '0'); })
+    .join('');
+}
 function text(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
 function textList(arr, maxItems, maxLen) {
   return Array.isArray(arr) ? arr.slice(0, maxItems).map(function (v) { return text(v, maxLen); }).filter(String).join(', ') : '';

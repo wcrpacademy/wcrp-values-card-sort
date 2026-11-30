@@ -130,7 +130,7 @@
         <p class="admin-note" id="reset-done" role="status"></p>
       </section>
 
-      <!-- Clears the Results and Joins tabs for everyone (online only). Needs the clear password and the typed phrase. -->
+      <!-- Clears the Results and Joins tabs for everyone (online only). Needs the PIN again and the typed phrase. -->
       <section class="card admin-card admin-danger" aria-labelledby="clear-title">
         <h2 id="clear-title">Clear all data</h2>
         <p class="admin-note">Removes every result and join from the Google Sheet, so the counts and the live view start again from zero. Use it to remove test answers before the session. A copy of the removed rows is kept in the Sheet as new tabs ("Results backup …" and "Joins backup …"); delete those tabs yourself when you no longer need them.</p>
@@ -139,9 +139,9 @@
         <form class="confirm clear-form" id="clear-form" novalidate hidden aria-labelledby="clear-q">
           <p class="confirm__q" id="clear-q">This removes <span id="clear-count">all</span> results and every join from the Sheet for everyone. Phones that already finished keep showing their own results.</p>
           <div class="field">
-            <label class="field__label" for="clear-key">Clear password</label>
-            <p class="field__hint" id="clear-key-hint">The <code>CLEAR_DATA_KEY</code> in the Apps Script's Script properties. Not the PIN.</p>
-            <input class="input" id="clear-key" type="password" autocomplete="off" maxlength="200" aria-describedby="clear-key-hint">
+            <label class="field__label" for="clear-key">Organiser PIN</label>
+            <p class="field__hint" id="clear-key-hint">The same PIN you unlocked this page with.</p>
+            <input class="input input--code" id="clear-key" type="password" inputmode="numeric" autocomplete="off" maxlength="32" aria-describedby="clear-key-hint">
           </div>
           <div class="field">
             <label class="field__label" for="clear-phrase">To confirm, type <strong class="clear-phrase">clear all data</strong></label>

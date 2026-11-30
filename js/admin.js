@@ -201,15 +201,15 @@ function wireReset() {
 }
 
 // ---------- Clear all data (online only) ----------
-// Like deleting a GitHub repo: the button stays off until the phrase is typed exactly. The Apps Script
-// checks the phrase again and the clear password (CLEAR_DATA_KEY, in no file), then backs up and empties
-// Results and Joins. The PIN is not enough on its own: its hash is public in config.js.
+// Like deleting a GitHub repo: the button stays off until the phrase is typed exactly, and the PIN is asked
+// again. The Apps Script checks both (the PIN against ADMIN_PIN_HASH, as in the Wheel of Power), then backs
+// up and empties Results and Joins.
 const CLEAR_PHRASE = 'clear all data'; // must match CLEAR_PHRASE in apps-script.gs
 const CLEAR_ERRORS = {
-  bad_key: "That clear password isn't right. Nothing was cleared.",
-  locked: 'Too many wrong clear passwords. Clearing is locked for 15 minutes. Nothing was cleared.',
+  pin: "That PIN isn't right. Nothing was cleared.",
+  locked: 'Too many wrong PINs. Clearing is locked for 15 minutes. Nothing was cleared.',
   bad_confirm: `Type "${CLEAR_PHRASE}" exactly to confirm.`,
-  not_configured: "Clearing is switched off: add CLEAR_DATA_KEY in the Apps Script's Script properties first.",
+  no_pin_set: "Clearing is switched off: add ADMIN_PIN_HASH (the adminPinHash from config.js) in the Apps Script's Script properties first.",
   unknown_type: 'The Apps Script is out of date: paste the new apps-script.gs and deploy a new version.',
 };
 
@@ -265,7 +265,7 @@ function wireClear() {
     e.preventDefault();
     if (busy) return;
     if (!key.value) {
-      setError('Enter the clear password.');
+      setError('Enter the organiser PIN.');
       key.focus();
       return;
     }
@@ -280,7 +280,7 @@ function wireClear() {
     setError('');
     let reply = null;
     try {
-      reply = await postJson(target.url, { type: 'clear', key: key.value, confirm: phrase.value.trim() });
+      reply = await postJson(target.url, { type: 'clear', pin: key.value.trim(), confirm: phrase.value.trim() });
     } catch {
       /* handled below */
     }
@@ -299,7 +299,7 @@ function wireClear() {
     }
     const err = reply && reply.error;
     setError(CLEAR_ERRORS[err] || "Couldn't reach the Sheet. Open the Sheet to check before trying again.");
-    if (err === 'bad_key') {
+    if (err === 'pin') {
       key.select();
       key.focus();
     }

@@ -119,7 +119,7 @@ test.describe('admin view', () => {
     await expect(page.locator('#idle-note')).toBeHidden(); // only after an automatic logout
   });
 
-  test('clear all data: needs the typed phrase and the clear password; empties Results and Joins, keeps a backup', async ({ page, request }) => {
+  test('clear all data: needs the typed phrase and the PIN again; empties Results and Joins, keeps a backup', async ({ page, request }) => {
     await request.post('/__test/seed?n=6');
     await page.goto('/admin.html');
     await page.getByLabel('PIN', { exact: true }).fill('1234');
@@ -132,13 +132,13 @@ test.describe('admin view', () => {
     await expect(go).toHaveAttribute('aria-disabled', 'true');
 
     // Cancel forgets what was typed
-    await page.getByLabel('Clear password').fill('test-clear');
+    await page.getByLabel('Organiser PIN').fill('1234');
     await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('button', { name: 'Clear all data…' }).click();
-    await expect(page.getByLabel('Clear password')).toHaveValue('');
+    await expect(page.getByLabel('Organiser PIN')).toHaveValue('');
 
     // Phrase not typed exactly: the button stays off and nothing is sent
-    await page.getByLabel('Clear password').fill('test-clear');
+    await page.getByLabel('Organiser PIN').fill('1234');
     await page.getByLabel('To confirm, type clear all data').fill('Clear all data');
     await expect(go).toHaveAttribute('aria-disabled', 'true');
     await page.getByLabel('To confirm, type clear all data').press('Enter'); // Playwright won't click an aria-disabled button
@@ -146,15 +146,15 @@ test.describe('admin view', () => {
     expect((await sheet(request)).results).toHaveLength(6);
 
     // Wrong password: refused by the Apps Script
-    await page.getByLabel('Clear password').fill('wrong');
+    await page.getByLabel('Organiser PIN').fill('0000');
     await page.getByLabel('To confirm, type clear all data').fill('clear all data');
     await expect(go).toHaveAttribute('aria-disabled', 'false');
     await go.click();
-    await expect(page.locator('#clear-error-text')).toHaveText("That clear password isn't right. Nothing was cleared.");
+    await expect(page.locator('#clear-error-text')).toHaveText("That PIN isn't right. Nothing was cleared.");
     expect((await sheet(request)).results).toHaveLength(6);
 
     // Right password and phrase: cleared, backed up, counts back to zero
-    await page.getByLabel('Clear password').fill('test-clear');
+    await page.getByLabel('Organiser PIN').fill('1234');
     await go.click();
     await expect(page.locator('#clear-done')).toHaveText(/^Cleared 6 results and 6 joins\. A copy is in the Sheet tabs "Results backup .+" and "Joins backup .+"\.$/);
     await expect(page.locator('#clear-form')).toBeHidden();
@@ -172,7 +172,7 @@ test.describe('admin view', () => {
     expect((await sheet(request)).results).toHaveLength(1);
   });
 
-  test('clear all data locks after 5 wrong clear passwords', async ({ page, request }) => {
+  test('clear all data locks after 5 wrong PINs', async ({ page, request }) => {
     await request.post('/__test/seed?n=1');
     await page.goto('/admin.html');
     await page.getByLabel('PIN', { exact: true }).fill('1234');
@@ -181,12 +181,12 @@ test.describe('admin view', () => {
     await page.getByLabel('To confirm, type clear all data').fill('clear all data');
     const go = page.getByRole('button', { name: 'I understand, clear all data' });
     for (let i = 1; i <= 5; i++) {
-      await page.getByLabel('Clear password').fill(`wrong-${i}`);
+      await page.getByLabel('Organiser PIN').fill(`000${i}`);
       await go.click();
-      await expect(page.locator('#clear-error-text')).toHaveText(i < 5 ? "That clear password isn't right. Nothing was cleared." : /locked for 15 minutes/);
+      await expect(page.locator('#clear-error-text')).toHaveText(i < 5 ? "That PIN isn't right. Nothing was cleared." : /locked for 15 minutes/);
       await expect(go).toHaveText('I understand, clear all data');
     }
-    await page.getByLabel('Clear password').fill('test-clear'); // even the right one, while locked
+    await page.getByLabel('Organiser PIN').fill('1234'); // even the right one, while locked
     await go.click();
     await expect(page.locator('#clear-error-text')).toHaveText(/locked for 15 minutes/);
     expect((await sheet(request)).results).toHaveLength(1);

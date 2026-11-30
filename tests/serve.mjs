@@ -5,7 +5,7 @@
 //   node tests/serve.mjs [port]      → http://127.0.0.1:4180/   (live.html, admin.html too)
 //
 // Test-only routes: GET /__test/state, POST /__test/reset, POST /__test/seed?n=6, POST /__test/outage?on=1
-// The admin PIN in this server is 1234 (or TEST_PIN); the clear password is test-clear (or TEST_CLEAR_KEY).
+// The admin PIN in this server is 1234 (or TEST_PIN), in config.js and in the ADMIN_PIN_HASH Script property.
 // Nothing here touches Google or MailerLite.
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -18,7 +18,7 @@ import vm from 'node:vm';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.argv[2] || process.env.PORT || 4180);
 const PIN = process.env.TEST_PIN || '1234';
-const CLEAR_KEY = process.env.TEST_CLEAR_KEY || 'test-clear';
+const PIN_HASH = createHash('sha256').update(PIN).digest('hex');
 
 // Same files the deploy uploads. Everything else (.env, docs, tests, scripts…) is a 404.
 const ALLOW = /^\/(index\.html|live\.html|admin\.html|config\.js|values\.json|(css|js|fonts|img|qr)\/[\w.-]+)$/;
@@ -88,10 +88,16 @@ const gs = vm.createContext({
   },
   PropertiesService: {
     getScriptProperties: () => ({
-      getProperty: (k) => ({ MAILERLITE_API_TOKEN: 'test-key', MAILERLITE_GROUP_ID: 'test-group', CLEAR_DATA_KEY: CLEAR_KEY })[k] || null,
+      getProperty: (k) => ({ MAILERLITE_API_TOKEN: 'test-key', MAILERLITE_GROUP_ID: 'test-group', ADMIN_PIN_HASH: PIN_HASH })[k] || null,
     }),
   },
-  Utilities: { formatDate: (d) => d.toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '.') },
+  Utilities: {
+    formatDate: (d) => d.toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '.'),
+    DigestAlgorithm: { SHA_256: 'sha256' },
+    Charset: { UTF_8: 'utf8' },
+    // Like Apps Script: signed bytes (-128…127)
+    computeDigest: (alg, s) => Array.from(createHash(alg).update(s, 'utf8').digest(), (b) => (b > 127 ? b - 256 : b)),
+  },
   Session: { getScriptTimeZone: () => 'UTC' },
   UrlFetchApp: {
     fetch: (url, opts) => {
@@ -163,7 +169,7 @@ const server = http.createServer(async (req, res) => {
         .toString('utf8')
         .replace(/onlineHost:\s*"[^"]*"/, 'onlineHost: "127.0.0.1"')
         .replace(/onlineEndpoint:\s*"[^"]*"/, `onlineEndpoint: "http://127.0.0.1:${PORT}/exec"`)
-        .replace(/adminPinHash:\s*"[^"]*"/, `adminPinHash: "${createHash('sha256').update(PIN).digest('hex')}"`);
+        .replace(/adminPinHash:\s*"[^"]*"/, `adminPinHash: "${PIN_HASH}"`);
     }
     send(res, 200, body, TYPES[extname(path)] || 'application/octet-stream');
   } catch {
